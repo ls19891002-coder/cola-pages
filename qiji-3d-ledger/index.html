@@ -1,0 +1,856 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>琪琪 3D 打印店账本</title>
+<style>
+:root{
+  --paper:#fbf9f5;--card:#fff;--ink:#22262e;--mute:#7b8190;--line:#e7e1d6;
+  --dr:#1f5fa8;--cr:#c2651a;--ok:#1c7a4d;--bad:#b3261e;--accent:#2b6b57;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:16px/1.65 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+header{padding:22px 18px 14px;background:linear-gradient(180deg,#eef4ee,#fbf9f5)}
+h1{margin:0;font-size:24px;letter-spacing:.5px}
+header p{margin:4px 0 0;color:var(--mute);font-size:13px}
+nav{display:flex;gap:4px;overflow-x:auto;padding:0 12px 0;background:#fbf9f5;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav button{flex:0 0 auto;border:0;background:transparent;padding:12px 14px;font-size:15px;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent;font-family:inherit}
+nav button.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+main{padding:16px 14px 60px;max-width:820px;margin:0 auto}
+.panel{display:none}
+.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.card h2{margin:0 0 12px;font-size:17px}
+.card h3{margin:0 0 8px;font-size:15px}
+label{display:block;font-size:13px;color:var(--mute)}
+label>span{display:block;margin-bottom:5px}
+input,select{width:100%;max-width:100%;padding:10px 11px;font-size:16px;font-family:inherit;
+  border:1px solid var(--line);border-radius:9px;background:#fdfcfa;color:var(--ink)}
+input:focus,select:focus{outline:2px solid #cfe0d6;border-color:#9dc4ae}
+.row{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.row>label{flex:1 1 140px;min-width:0}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields .f{display:block;min-width:0}
+.inp{position:relative}
+.inp em{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;color:var(--mute);pointer-events:none}
+.memo{margin-top:12px}
+.preview{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+.preview .tip{font-size:13.5px;line-height:1.7;color:#4a5160;background:#f2f7f3;border-radius:10px;padding:10px 12px;margin-top:10px}
+.preview .warn{font-size:13.5px;line-height:1.7;color:#8a3b12;background:#fdf0e4;border-radius:10px;padding:10px 12px;margin-top:8px}
+button.primary{width:100%;margin-top:14px;padding:13px;font-size:17px;font-weight:600;font-family:inherit;
+  color:#fff;background:var(--accent);border:0;border-radius:11px;cursor:pointer}
+button.primary:disabled{background:#b9c6bf;cursor:not-allowed}
+button.mini{padding:6px 11px;font-size:13px;background:#f2efe8;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-family:inherit;color:#4a5160}
+button.mini.danger{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+th,td{padding:7px 6px;text-align:left;border-bottom:1px solid #f0ece4;vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:23%}
+td:first-child,th:first-child{min-width:0;word-break:break-word}
+.dr-tag,.cr-tag{font-size:11px;padding:1px 5px;border-radius:4px;margin-right:5px}
+.dr-tag{background:#e7f0fa;color:var(--dr)}.cr-tag{background:#fbeedd;color:var(--cr)}
+.voucher{border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:10px;background:#fff}
+.voucher .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.voucher .no{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.voucher .memo{font-weight:600;font-size:14.5px}
+.voucher .date{font-size:12px;color:var(--mute)}
+.hero{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.hero div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.hero .k{font-size:12px;color:var(--mute)}
+.hero .v{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.check{border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+.check.pass{background:#eef7f0;color:var(--ok)}
+.check.fail{background:#fdecea;color:var(--bad)}
+.total td{font-weight:700;border-top:2px solid var(--line);border-bottom:0}
+.sub td{color:var(--mute)}
+.grp{font-size:13px;color:var(--mute);padding-top:12px;border-bottom:0}
+.learn h3{margin-top:20px;font-size:16px;color:var(--accent)}
+.learn p{margin:6px 0}
+.learn .box{background:#f7f4ee;border-left:3px solid #d8c9a8;padding:10px 12px;border-radius:0 10px 10px 0;margin:12px 0;font-size:14.5px}
+.learn .q{background:#f2f7f3;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14.5px}
+.learn code{background:#eee9df;padding:1px 5px;border-radius:4px;font-size:13px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13.5px;margin:10px 0}
+.flow b{background:#eaf1ec;border-radius:6px;padding:3px 8px;font-weight:600;color:#2b4a3c}
+.empty{color:var(--mute);font-size:14px;text-align:center;padding:26px 0}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:flex-end}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#2b6b57;color:#fff;
+  padding:10px 18px;border-radius:22px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:9}
+.editbar{background:#fdf0e4;border-radius:10px;padding:9px 12px;font-size:13.5px;color:#8a3b12;margin-bottom:12px;display:none;justify-content:space-between;align-items:center;gap:8px}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:520px){.fields{grid-template-columns:1fr}.row{flex-direction:column}.row>label{flex:1 1 auto;width:100%}input[type=date]{min-width:0}.hero{grid-template-columns:1fr 1fr}}
+@media print{
+  header,nav,.toolbar,button{display:none!important}
+  body{background:#fff}.card{border:0;box-shadow:none;padding:0 0 14px}
+  main{padding:0;max-width:none}
+  .panel{display:none!important}#tab-report{display:block!important}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>琪琪 3D 打印店账本</h1>
+  <p>每一笔左边写钱跑到哪了、右边写钱从哪来，两边永远一样多</p>
+</header>
+<nav>
+  <button data-tab="entry" class="active">记一笔</button>
+  <button data-tab="journal">全部的账</button>
+  <button data-tab="ledger">看一格</button>
+  <button data-tab="report">三张表</button>
+  <button data-tab="learn">为什么这么记</button>
+</nav>
+<main>
+
+<section id="tab-entry" class="panel active">
+  <div class="card">
+    <div id="editBar" class="editbar">正在改第 <b id="editNo"></b> 号，保存会盖掉原来那一笔<button class="mini" onclick="cancelEdit()">不改了</button></div>
+    <div class="row">
+      <label><span>哪天</span><input type="date" id="vdate"></label>
+      <label><span>发生了什么</span><select id="vtpl"></select></label>
+    </div>
+    <div id="fields" class="fields"></div>
+    <label class="memo"><span>写一句话（可以不写）</span><input id="vmemo" placeholder="比如：卖给同桌的小恐龙"></label>
+    <div class="preview" id="preview"></div>
+    <button class="primary" id="saveBtn">记这一笔</button>
+  </div>
+  <div class="card">
+    <h3>店里的活儿是这样走的</h3>
+    <div class="flow"><b>买料</b>→<b>拿料去做</b>→<b>机器磨损</b>→<b>做好的货</b>→<b>卖了才算成本</b></div>
+    <p style="font-size:14px;color:#4a5160;margin:0">料钱和机器的磨损，先一起堆进"正在做的货"；做完了搬进"做好的货"；卖出去了才变成"卖掉的成本"。没卖出去的，一直是店里的东西，不算亏。</p>
+  </div>
+</section>
+
+<section id="tab-journal" class="panel">
+  <div class="toolbar">
+    <button class="mini" onclick="loadDemo()">看示例账</button>
+    <button class="mini" onclick="exportJson()">备份</button>
+    <button class="mini danger" onclick="clearAll()">清空重来</button>
+  </div>
+  <div style="font-size:13px;color:var(--mute);margin:-4px 0 10px">记错了：右上角「改」重新填一遍，「删」整笔作废。</div>
+  <div id="journalList"></div>
+</section>
+
+<section id="tab-ledger" class="panel">
+  <div class="card">
+    <label><span>想看哪个格子</span><select id="acctSel" onchange="renderLedger()"></select></label>
+    <div id="ledgerBody" style="margin-top:12px"></div>
+  </div>
+</section>
+
+<section id="tab-report" class="panel">
+  <div class="toolbar">
+    <label style="flex:1 1 180px"><span>看哪段时间</span><select id="periodSel" onchange="renderReports()"></select></label>
+    <button class="mini" onclick="window.print()">打印</button>
+  </div>
+  <div id="reportBody"></div>
+</section>
+
+<section id="tab-learn" class="panel">
+  <div class="card learn">
+    <h3>三张表，各看一件事</h3>
+    <p>像给店拍三张照片，缺一张就看不清：</p>
+    <div class="box">
+      <b>第一张：赚了多少</b>——这段时间卖了多少、花掉多少、最后剩多少。<br>
+      <b>第二张：家里有什么</b>——今天这一刻：手上多少钱、仓里多少货、机器还值多少、欠别人多少、属于自己的多少。<br>
+      <b>第三张：钱怎么进的出的</b>——真金白银进来多少、出去多少。
+    </div>
+    <p>为什么非得有第三张？因为账上赚了钱，兜里不一定有钱。同学欠你的那部分，算赚了，钱还没到手。翻到三张表那页，把第一张最后的"净赚"和第三张的"手上多了多少"对一下——两个数不一样，这才对。</p>
+    <p>咱们店没有交税、没有股东、没有分红，所以三张就够，不用再添别的。</p>
+
+    <h3>一件东西的成本 = 料钱 + 机器磨损</h3>
+    <div class="flow"><b>材料</b>→<b>正在做的货</b>→<b>做好的货</b>→<b>卖掉的成本</b></div>
+    <p>钱一共换三次地方：</p>
+    <ol>
+      <li><b>拿料去做：</b>材料从仓库搬进"正在做的货"，钱没花，东西还在。</li>
+      <li><b>机器转了多久：</b>转 6 小时就少 6 小时的钱，跟料一起堆进"正在做的货"。</li>
+      <li><b>做完了：</b>这一批一共花了多少，除以件数，就是每一件的成本，搬进"做好的货"。</li>
+      <li><b>卖出去了：</b>卖一件，那一件的成本才从"做好的货"变成"卖掉的成本"。没卖的还在仓库里，不算亏。</li>
+    </ol>
+    <p>所以卖出去的每一件，都背着它自己的料钱和机器磨损。</p>
+
+    <h3>机器按小时算旧，不按天数</h3>
+    <p>1200 块的机器，总共能转 2000 小时，那每转一小时就少 6 毛钱。转 18 小时少 10.8 块，只转 2 小时就少 1.2 块。没开机那天，一分都不少。</p>
+    <p>要是不管开没开机、每个月固定扣一笔，那是给天天开着的大机器算的。咱们这台用得少，固定扣就会把成本算得虚高，一件东西明明赚了，账上看着没赚。</p>
+    <p>按小时算还有个好处：单件成本跟着打印时长走。打 6 小时的和打 20 小时的，本来成本就不一样，卖价也该不一样。</p>
+
+    <h3>为什么机器磨损不能算成"这个月亏了"</h3>
+    <p>假如这 10.8 块磨损全算成这个月的亏：货一件没卖，账上就白亏 10.8；下个月卖掉十件，那些货又一分布料和机器成本都不背。利润被月份颠来倒去，就看不出生意好不好了。</p>
+    <p>正确的做法是让它跟着货走：货躺在仓库里，它就是货的一部分；卖出去了，才跟着料钱一起变成成本。收入和它对应的花销，记在同一个时候。</p>
+
+    <h3>仓库里的东西，不算钱花掉了</h3>
+    <p>买 120 块的料，现金是少了，可你没变穷：仓库里躺着 120 块的东西。做成成品没卖，还是店里的东西。只有卖出去那一刻，它才变成"卖掉的成本"，才从赚的钱里扣。</p>
+
+    <h3>赚到的和手上多的，是两回事</h3>
+    <p>同学欠你 25 块，收入照记、赚的钱照有，可手上现金一分没多。反过来，欠着别人的钱，手上也没少。所以前面两张表永远对不上，得靠第三张把差说清楚。</p>
+
+    <h3>三个可以一起想的问题</h3>
+    <div class="q">一、同样的机器、同样的料，这个月卖 3 件、下个月卖 30 件，每件的成本一样吗？哪个月每件更贵，为什么？</div>
+    <div class="q">二、机器 2000 小时转完之后，账上写着打印机剩 0 块，可你还在用它印东西。那时候每件货里还有机器磨损吗？是不是赚得虚高了？</div>
+    <div class="q">三、货全卖了、钱也收了，手上现金却比原来少一半。去第二张表里找找，钱站在哪几行上。</div>
+
+    <p style="margin-top:22px;font-size:13px;color:var(--mute)">这个账本帮他记账、算账，不替他定价。</p>
+  </div>
+</section>
+
+</main>
+<div class="toast" id="toast">记好了</div>
+
+<script>
+/* ---------- 格子表 ---------- */
+const ACCTS={
+  '1001':{name:'现金',hint:'微信、支付宝、兜里的钱',type:'asset'},
+  '1122':{name:'别人欠我的钱',hint:'东西拿走了还没给钱的',type:'asset'},
+  '1201':{name:'材料',hint:'仓库里的耗材',type:'asset',unit:'克'},
+  '1405':{name:'做好的货',hint:'打好了还没卖出去的',type:'asset',unit:'件'},
+  '1601':{name:'打印机',hint:'买的时候多少钱',type:'asset'},
+  '1602':{name:'机器用旧了多少',hint:'机器磨掉的，一点一点攒着',type:'contra'},
+  '2211':{name:'我欠别人的钱',hint:'还欠着没付的',type:'liability'},
+  '3001':{name:'本钱',hint:'爸爸投进店里的钱',type:'equity'},
+  '3103':{name:'赚的钱',hint:'结账以后攒下来的',type:'equity'},
+  '5001':{name:'正在做的货',hint:'料钱＋机器磨损堆在这里',type:'cost'},
+  '5101':{name:'造货的开销',hint:'旧账里用过这个格子',type:'cost'},
+  '6001':{name:'卖东西收的钱',hint:'卖掉货得来的',type:'revenue'},
+  '6401':{name:'卖掉的成本',hint:'卖出去那几件的料钱＋机器磨损',type:'expense'},
+  '6601':{name:'运费包装',hint:'卖货时才花的钱',type:'expense'}
+};
+const ORDER=['1001','1122','1201','1405','1601','1602','2211','3001','3103','5001','5101','6001','6401','6601'];
+const NAT={asset:'D',cost:'D',expense:'D',contra:'C',liability:'C',equity:'C',revenue:'C'};
+
+/* ---------- 工具 ---------- */
+const round2=x=>Math.round((x+Number.EPSILON)*100)/100;
+const n=x=>{const v=parseFloat(x);return isNaN(v)?0:v;};
+const money=x=>{const s=Math.abs(x).toFixed(2);return (x<-0.004?'-':'')+s.replace(/\B(?=(\d{3})+(?!\d))/g,',');};
+const num=x=>{const s=(Math.round(x*100)/100).toString();return s;};
+function todayLocal(){const d=new Date(),p=x=>String(x).padStart(2,'0');
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* ---------- 状态 ---------- */
+const KEY='printShopLedger.v2';
+let state={vouchers:[],meta:{perGram:0.12,assetHours:2000,unitPrice:20},seq:0};
+
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(state));}
+  catch(e){console.warn('这个浏览器不让存盘，记得用「备份」把账存下来',e);}
+}
+function load(){
+  try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);
+    if(o&&Array.isArray(o.vouchers)){state=Object.assign({vouchers:[],meta:{perGram:0.12,assetHours:2000,unitPrice:20},seq:0},o);}}}
+  catch(e){console.warn(e);}
+}
+
+/* ---------- 余额 / 数量 ---------- */
+function balOf(code,vs){
+  const list=vs||state.vouchers;let d=0,c=0;
+  for(const v of list)for(const l of v.lines)if(l.account===code){d+=l.debit||0;c+=l.credit||0;}
+  return round2(d-c);
+}
+function natBal(code,vs){
+  const b=balOf(code,vs);
+  return NAT[ACCTS[code].type]==='D'?b:round2(-b);
+}
+function qtyOf(code,vs){
+  const list=vs||state.vouchers;let q=0;
+  for(const v of list)for(const l of v.lines)if(l.account===code)q+=(l.qty||0);
+  return round2(q);
+}
+function gramCost(){const q=qtyOf('1201');return q>0.001?Math.round(natBal('1201')/q*10000)/10000:(state.meta.perGram||0.12);}
+function unitCost(){const q=qtyOf('1405');return q>0.001?Math.round(natBal('1405')/q*10000)/10000:0;}
+function totalHours(){return state.meta.assetHours||2000;}
+function hourRate(){const base=natBal('1601');return base>0?Math.round(base/totalHours()*10000)/10000:0;}
+function usedHours(){const r=hourRate();return r>0?Math.round(natBal('1602')/r*100)/100:0;}
+
+/* ---------- 业务模板 ---------- */
+const TEMPLATES=[
+{key:'opening',group:'开张',title:'开张：把店里已经有的东西记上去',fields:[
+  {k:'asset',label:'打印机多少钱买的',type:'number',unit:'元',def:1200},
+  {k:'hours',label:'这台机器一共能转多少小时',type:'number',unit:'小时',def:2000},
+  {k:'cash',label:'手里有多少现金',type:'number',unit:'元',def:0},
+  {k:'raw',label:'仓库里的材料值多少钱',type:'number',unit:'元',def:0},
+  {k:'rawG',label:'这些材料一共多少克',type:'number',unit:'克',def:0},
+  {k:'finN',label:'已经做好的有几件',type:'number',unit:'件',def:0},
+  {k:'finAmt',label:'它们一共花了多少钱',type:'number',unit:'元',def:0}
+],build(F){
+  const a=round2(n(F.asset)),cash=round2(n(F.cash)),raw=round2(n(F.raw)),
+        rawG=n(F.rawG),finN=n(F.finN),finAmt=round2(n(F.finAmt));
+  const total=round2(a+cash+raw+finAmt);
+  if(total<=0)return {lines:[],tip:'把店里已经有的东西填进去；什么都没有，就先记一笔「爸爸给本钱」。'};
+  const lines=[];
+  if(a>0)lines.push({account:'1601',debit:a,note:'打印机的价钱'});
+  if(cash>0)lines.push({account:'1001',debit:cash,note:'手里的钱'});
+  if(raw>0)lines.push({account:'1201',debit:raw,qty:rawG,note:'仓库里的材料'});
+  if(finAmt>0)lines.push({account:'1405',debit:finAmt,qty:finN,note:'做好的货'});
+  lines.push({account:'3001',credit:total,note:'都是爸爸早就投进来的钱'});
+  return {lines,tip:'这不是在做买卖，是把店里已经有的东西一次记上：左边写店里有啥，右边写这些东西的钱是哪儿来的——都是爸爸早放进去的本钱。记完这一笔，第二张表上的东西就都有了，每小时的磨损也按这里填的时间算。'};
+}},
+{key:'capital',group:'开张',title:'爸爸给本钱',fields:[
+  {k:'amount',label:'给了多少钱',type:'number',unit:'元',def:2500}
+],build(F){
+  const amt=round2(n(F.amount));if(amt<=0)return {lines:[],tip:'把金额填上去。'};
+  return {lines:[{account:'1001',debit:amt,note:'钱到手了'},
+    {account:'3001',credit:amt,note:'爸爸放进店里的本钱'}],
+    tip:'本钱不是赚来的钱。它本来就是他的钱，放在店里用，将来可能还回去，也可能一直留着。'};
+}},
+{key:'buy_asset',group:'开张',title:'买打印机',fields:[
+  {k:'amount',label:'花了多少钱',type:'number',unit:'元',def:1200},
+  {k:'hours',label:'这台机器一共能转多少小时',type:'number',unit:'小时',def:2000}
+],build(F){
+  const amt=round2(n(F.amount));if(amt<=0)return {lines:[],tip:'把金额填上去。'};
+  const h=n(F.hours)||2000;
+  return {lines:[{account:'1601',debit:amt,note:'打印机的价钱'},
+    {account:'1001',credit:amt,note:'钱付出去'}],
+    tip:'买机器不算把钱花掉了，机器还是店里的东西。它是慢慢用旧的：'+money(amt)+' ÷ '+h+' 小时，每转一小时就少 '+money(amt/h)+' 块。'};
+}},
+{key:'buy_filament',group:'备料',title:'买一卷料（PLA）',fields:[
+  {k:'amount',label:'花了多少钱',type:'number',unit:'元',def:120},
+  {k:'grams',label:'这卷多少克',type:'number',unit:'克',def:1000},
+  {k:'paid',label:'钱呢',type:'select',options:[['cash','当场付了'],['pay','先欠着']],def:'cash'}
+],build(F){
+  const amt=round2(n(F.amount));const g=n(F.grams);
+  if(amt<=0)return {lines:[],tip:'把金额填上去。'};
+  const credit=F.paid==='pay'?'2211':'1001';
+  const lines=[{account:'1201',debit:amt,qty:g,note:'材料进仓库'},
+    {account:credit,credit:amt,note:F.paid==='pay'?'钱还欠着':'钱付出去'}];
+  return {lines,tip:'买料不是把钱花掉了，是钱变成了仓库里的料。'
+    +(g>0?'这卷每克 '+money(amt/g)+' 元，以后拿料去做就按这个价算。':'')};
+}},
+{key:'issue',group:'备料',title:'从仓库拿料去做',fields:[
+  {k:'grams',label:'这一批用多少克',type:'number',unit:'克',def:90}
+],build(F){
+  const g=n(F.grams);const have=qtyOf('1201');
+  if(g<=0)return {lines:[],tip:'填一下用多少克。'};
+  const per=gramCost();const amt=round2(g*per);
+  const lines=[{account:'5001',debit:amt,note:'材料搬进正在做的货'},
+    {account:'1201',credit:amt,qty:-g,note:'仓库少了 '+g+' 克'}];
+  let warn='';
+  if(g>have+0.01)warn='仓库里只剩 '+num(have)+' 克，这么拿就超了。';
+  return {lines,warn,tip:'料按平均价 '+money(per)+' 元一克算：'+g+' 克 = '+money(amt)+' 块。钱没花，东西从仓库搬进了「正在做的货」。'};
+}},
+{key:'depreciation',group:'备料',title:'机器用旧了（按转了几个小时算）',fields:[
+  {k:'hours',label:'这批机器转了多少小时',type:'number',unit:'小时',def:18}
+],build(F){
+  const H=n(F.hours);const base=natBal('1601');
+  if(base<=0)return {lines:[],tip:'账上还没有打印机，先记一笔买机器，或者开张那笔。'};
+  const rate=hourRate();
+  if(H<=0||rate<=0)return {lines:[],tip:'填一下这台机器转了多久。'};
+  const dep=round2(H*rate);
+  const used=natBal('1602');
+  const lines=[{account:'5001',debit:dep,note:H+' 小时 × 每小时 '+money(rate)},
+    {account:'1602',credit:dep,note:'机器又用旧了 '+money(dep)}];
+  let warn='';
+  if(used+dep>base+0.005)warn='机器已经旧到买的时候那个价钱了，按账算它摊完了，以后它干活不再记磨损。';
+  return {lines,warn,tip:'机器不是一次用坏的，是一小时一小时用旧的：'+money(base)+' 块的机器能转 '+num(totalHours())+' 小时，每小时少 '+money(rate)+' 块，这批转了 '+num(H)+' 小时就少 '+money(dep)+' 块。这笔钱跟料一起堆进「正在做的货」。到现在这台机器已经转了约 '+num(usedHours())+' 小时，还能转 '+num(Math.max(0,totalHours()-usedHours()))+' 小时。'};
+}},
+{key:'finish',group:'备料',title:'这批做好了',fields:[
+  {k:'qty',label:'这批做了几件',type:'number',unit:'件',def:3}
+],build(F){
+  const N=n(F.qty);if(N<=0)return {lines:[],tip:'填一下这批做了几件。'};
+  const mfg=natBal('5101'),prod=natBal('5001');
+  const lines=[];
+  if(mfg>0.004){lines.push({account:'5001',debit:mfg,note:'旧账里的造货开销搬过来'});
+    lines.push({account:'5101',credit:mfg,note:'清空'});}
+  const total=round2(prod+mfg);
+  if(total>0.004){lines.push({account:'1405',debit:total,qty:N,note:'搬进做好的货 '+N+' 件'});
+    lines.push({account:'5001',credit:total,note:'正在做的货清空'});}
+  const uc=N>0?total/N:0;
+  let warn='';
+  if(total<=0.004)warn='「正在做的货」里还是 0，先去记拿料和机器磨损，不然这批货没有成本。';
+  return {lines,warn,tip: total>0.004
+    ? '这批一共花了 '+money(total)+' 块（料钱 '+money(prod)+' ＋ 机器磨损 '+money(mfg)+'），分到 '+N+' 件上，每件 '+money(uc)+' 块。以后卖一件，就按这个数算成本。'
+    : '这批货的成本还没攒起来。'};
+}},
+{key:'selljob',group:'卖货',title:'卖一件（做一件、卖一件）',fields:[
+  {k:'price',label:'这一件卖多少钱',type:'number',unit:'元',def:20},
+  {k:'grams',label:'这件用了多少克料',type:'number',unit:'克',def:30},
+  {k:'hours',label:'这件打了多少小时',type:'number',unit:'小时',def:6},
+  {k:'paid',label:'钱到手了吗',type:'select',options:[['cash','收到了'],['ar','同学先拿走，欠着']],def:'cash'}
+],build(F){
+  const price=round2(n(F.price)),g=n(F.grams),H=n(F.hours);
+  if(price<=0||g<=0)return {lines:[],tip:'把卖价和用了多少克料填上。'};
+  const per=gramCost(),mat=round2(g*per);
+  const rate=hourRate(),dep=round2(H*rate);
+  const cost=round2(mat+dep);
+  const lines=[];
+  lines.push(F.paid==='ar'
+    ? {account:'1122',debit:price,note:'东西给了，钱还没到'}
+    : {account:'1001',debit:price,note:'钱到手了'});
+  lines.push({account:'6001',credit:price,note:'这一单收的钱'});
+  lines.push({account:'6401',debit:cost,note:'这一件的成本'});
+  lines.push({account:'1201',credit:mat,qty:-g,note:'材料 '+num(g)+' 克 × '+money(per)});
+  lines.push({account:'1602',credit:dep,note:'机器磨损 '+num(H)+' 小时 × '+money(rate)});
+  let warn='';
+  if(rate<=0)warn='账上还没有打印机，这一件只算了料钱，没算机器磨掉的。';
+  else if(g>qtyOf('1201')+0.01)warn='仓库只剩 '+num(qtyOf('1201'))+' 克，这件拿超了。';
+  return {lines,warn,tip:'做一件卖一件，中间不停在仓库里，所以这一件的成本直接从两个地方来：材料 '+money(mat)+' 和机器磨损 '+money(dep)+'，一共 '+money(cost)+'。卖 '+money(price)+'，赚 '+money(round2(price-cost))+'。要是一批做十件、慢慢卖，就得先堆进「正在做的货」，做完了搬进「做好的货」，卖一件才扣一件的成本。'};
+}},
+{key:'sell',group:'卖货',title:'卖货（做好的货卖出去了）',fields:[
+  {k:'qty',label:'卖了几件',type:'number',unit:'件',def:3},
+  {k:'price',label:'每件卖多少钱',type:'number',unit:'元',def:()=>state.meta.unitPrice||45},
+  {k:'paid',label:'钱到手了吗',type:'select',options:[['cash','收到了'],['ar','同学先拿走，欠着']],def:'cash'}
+],build(F){
+  const N=n(F.qty),price=n(F.price);
+  if(N<=0||price<=0)return {lines:[],tip:'把件数和每件多少钱填上去。'};
+  const rev=round2(N*price);
+  const have=qtyOf('1405');const uc=unitCost();const cost=round2(uc*N);
+  const lines=[];
+  lines.push(F.paid==='ar'
+    ? {account:'1122',debit:rev,note:'东西给了，钱还没到'}
+    : {account:'1001',debit:rev,note:'钱到手了'});
+  lines.push({account:'6001',credit:rev,note:'卖 '+N+' 件收的钱'});
+  if(cost>0.004){
+    lines.push({account:'6401',debit:cost,note:'这 '+N+' 件的成本'});
+    lines.push({account:'1405',credit:cost,qty:-N,note:'仓库里的货少了 '+N+' 件'});
+  }
+  let warn='';
+  if(have<=0.01)warn='「做好的货」是 0：先记一笔「这批做好了」，不然成本扣不出来，会看着像净赚一大笔。';
+  else if(N>have+0.01)warn='做好的货只剩 '+num(have)+' 件，卖 '+N+' 件就超了。';
+  return {lines,warn,tip: cost>0.004
+    ? '两件事：一是收到 '+money(rev)+'，二是把这几件的成本 '+money(cost)+' 扣掉（每件 '+money(uc)+' 块）。收的钱减掉成本，才是真赚的。'
+    : '只记了收钱这件事。仓库里没有做好的货，成本扣不出来，这笔会显得"净赚"'+money(rev)+'——先记「这批做好了」再卖，账才真。'};
+}},
+{key:'expense',group:'卖货',title:'运费和包装',fields:[
+  {k:'amount',label:'花了多少',type:'number',unit:'元',def:15}
+],build(F){
+  const amt=round2(n(F.amount));if(amt<=0)return {lines:[],tip:'把金额填上去。'};
+  return {lines:[{account:'6601',debit:amt,note:'运费、包装袋'},
+    {account:'1001',credit:amt,note:'钱付出去'}],
+    tip:'运费和包装是卖货时才花的钱，跟某一件货没直接关系，所以不算在货的成本里，单独扣在毛利下面。'};
+}},
+{key:'collect',group:'卖货',title:'同学把钱还了',fields:[
+  {k:'amount',label:'收到多少钱',type:'number',unit:'元',def:45}
+],build(F){
+  const amt=round2(n(F.amount));if(amt<=0)return {lines:[],tip:'把金额填上去。'};
+  const owed=natBal('1122');
+  const lines=[{account:'1001',debit:amt,note:'欠的钱收到了'},
+    {account:'1122',credit:amt,note:'别人欠我的少了'}];
+  const tip=owed>0
+    ? '现在别人还欠你 '+money(owed)+' 块。收钱这天不算新赚的钱——货早就卖了，卖的那天就算过赚了。'
+    : '账上没显示有人欠你钱，看看是不是记错了。';
+  return {lines,tip};
+}},
+{key:'close',group:'收尾',title:'月底结账（算清这个月赚了多少）',fields:[],build(){
+  const rev=natBal('6001');
+  const exps=['6401','6601'].map(c=>({c,v:natBal(c)})).filter(x=>x.v>0.004);
+  const expSum=round2(exps.reduce((s,e)=>s+e.v,0));
+  const lines=[];
+  if(rev>0.004){lines.push({account:'6001',debit:rev,note:'收的钱归零'});
+    lines.push({account:'3103',credit:rev,note:'搬进赚的钱'});}
+  exps.forEach(e=>{lines.push({account:'3103',debit:e.v,note:'从赚的钱里扣掉'});
+    lines.push({account:e.c,credit:e.v,note:'这一项归零'});});
+  const pl=round2(rev-expSum);
+  return {lines,tip:lines.length
+    ? '结账就是把这段时间收的钱和花掉的钱清空，剩下的 '+money(pl)+' 块搬进「赚的钱」那一格。不结也能看三张表，只是赚的钱散在几个格子里。'
+    : '现在收的钱和花的钱都是 0，没有要结的。'};
+}}
+];const GROUPS=['开张','备料','卖货','收尾'];
+
+/* ---------- 表单 ---------- */
+let F={};
+let editing=null;
+const curTpl=()=>document.getElementById('vtpl').value;
+const tplOf=()=>TEMPLATES.find(t=>t.key===curTpl())||TEMPLATES[0];
+const build=()=>{try{return tplOf().build(F);}catch(e){return {lines:[],tip:'看看上面的数字填对了吗。'};}};
+
+function renderTplOptions(){
+  document.getElementById('vtpl').innerHTML=GROUPS.map(g=>{
+    const ts=TEMPLATES.filter(t=>t.group===g);
+    if(!ts.length)return '';
+    return '<optgroup label="'+g+'">'+ts.map(t=>'<option value="'+t.key+'">'+esc(t.title)+'</option>').join('')+'</optgroup>';
+  }).join('');
+}
+
+function renderFields(){
+  const t=tplOf();const box=document.getElementById('fields');
+  F={};box.innerHTML='';
+  if(!t.fields.length){updatePreview();return;}
+  box.innerHTML=t.fields.map(f=>{
+    const v=typeof f.def==='function'?f.def():f.def;
+    F[f.k]=v;
+    if(f.type==='select'){
+      return '<label class="f"><span>'+esc(f.label)+'</span><select data-k="'+f.k+'">'
+        +f.options.map(o=>'<option value="'+o[0]+'"'+(o[0]===v?' selected':'')+'>'+esc(o[1])+'</option>').join('')
+        +'</select></label>';
+    }
+    return '<label class="f"><span>'+esc(f.label)+'</span><div class="inp"><input type="number" step="0.01" inputmode="decimal" data-k="'+f.k+'" value="'+v+'">'
+      +(f.unit?'<em>'+esc(f.unit)+'</em>':'')+'</div></label>';
+  }).join('');
+  box.querySelectorAll('[data-k]').forEach(el=>{
+    const h=e=>{F[e.target.dataset.k]=e.target.value;updatePreview();};
+    el.addEventListener('input',h);el.addEventListener('change',h);
+  });
+  updatePreview();
+}
+
+function linesTable(lines){
+  if(!lines.length)return '<div class="empty">还没填数字</div>';
+  const rows=lines.map(l=>{
+    const a=ACCTS[l.account];
+    const q=(l.qty&&a.unit&&(l.note||'').indexOf(a.unit)<0)?('　'+num(Math.abs(l.qty))+' '+a.unit):'';
+    return '<tr><td>'+esc(a.name)
+      +(l.note?'<div style="font-size:12px;color:var(--mute)">'+esc(l.note)+esc(q)+'</div>':'')+'</td>'
+      +'<td class="num">'+(l.debit>0?money(l.debit):'')+'</td>'
+      +'<td class="num">'+(l.credit>0?money(l.credit):'')+'</td></tr>';
+  }).join('');
+  return '<table><tr><th>东西叫什么</th><th class="num">钱跑到哪了</th><th class="num">钱从哪来的</th></tr>'+rows+'</table>';
+}
+
+function updatePreview(){
+  const r=build();
+  const dr=round2(r.lines.reduce((s,l)=>s+(l.debit||0),0));
+  const cr=round2(r.lines.reduce((s,l)=>s+(l.credit||0),0));
+  const eq=Math.abs(dr-cr)<0.005&&r.lines.length>=2;
+  document.getElementById('preview').innerHTML=
+    '<div style="font-size:13px;color:var(--mute);margin-bottom:6px">记下来是这样的</div>'
+    +linesTable(r.lines)
+    +(r.lines.length? '<div style="font-size:13px;margin-top:8px">左边一共 '+money(dr)+'，右边一共 '+money(cr)+' '
+      +(eq?'<span class="ok">一样多 ✓</span>':'<span class="bad">不一样多</span>')+'</div>':'')
+    +(r.warn?'<div class="warn">'+esc(r.warn)+'</div>':'')
+    +(r.tip?'<div class="tip">'+esc(r.tip)+'</div>':'');
+  document.getElementById('saveBtn').disabled=!eq;
+}
+
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');
+  clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1600);
+}
+
+function saveVoucher(){
+  const r=build();const t=tplOf();
+  const dr=round2(r.lines.reduce((s,l)=>s+(l.debit||0),0));
+  const cr=round2(r.lines.reduce((s,l)=>s+(l.credit||0),0));
+  if(r.lines.length<2){toast('先把数字填上');return;}
+  if(Math.abs(dr-cr)>0.005){toast('两边对不上，记不了');return;}
+  const lines=r.lines.map(l=>({account:l.account,debit:round2(l.debit||0),credit:round2(l.credit||0),qty:l.qty||0,note:l.note||''}));
+  const fields={};Object.keys(F).forEach(k=>fields[k]=F[k]);
+  const date=document.getElementById('vdate').value||todayLocal();
+  const memo=document.getElementById('vmemo').value.trim()||t.title;
+  let no;
+  if(editing){
+    const v=state.vouchers.find(x=>x.id===editing);
+    if(v){v.date=date;v.kind=t.key;v.memo=memo;v.lines=lines;v.fields=fields;no=v.no;}
+    editing=null;document.getElementById('editBar').style.display='none';
+    document.getElementById('saveBtn').textContent='记这一笔';
+  }else{
+    state.seq=(state.seq||0)+1;no=state.seq;
+    state.vouchers.push({
+      id:'v'+Date.now()+Math.random().toString(36).slice(2,6),
+      no:no,date:date,kind:t.key,memo:memo,fields:fields,lines:lines
+    });
+  }
+  if(t.key==='buy_filament'&&n(F.grams)>0)state.meta.perGram=round2(n(F.amount)/n(F.grams));
+  if((t.key==='buy_asset'||t.key==='opening')&&n(F.hours)>0)state.meta.assetHours=n(F.hours);
+  if(t.key==='sell'&&n(F.price)>0)state.meta.unitPrice=n(F.price);
+  save();
+  document.getElementById('vmemo').value='';
+  renderAll();
+  toast('第 '+no+' 号保存好了');
+}
+
+function editVoucher(id){
+  const v=state.vouchers.find(x=>x.id===id);if(!v)return;
+  editing=id;
+  document.getElementById('vtpl').value=v.kind;
+  renderFields();
+  if(v.fields){Object.keys(v.fields).forEach(k=>{
+    const el=document.querySelector('[data-k="'+k+'"]');
+    if(el){el.value=v.fields[k];F[k]=v.fields[k];}
+  });}
+  document.getElementById('vdate').value=v.date;
+  document.getElementById('vmemo').value=v.memo;
+  updatePreview();
+  document.getElementById('editNo').textContent=v.no;
+  document.getElementById('editBar').style.display='flex';
+  document.getElementById('saveBtn').textContent='保存修改（覆盖第 '+v.no+' 号）';
+  switchTab('entry');
+}
+
+function cancelEdit(){
+  editing=null;
+  document.getElementById('editBar').style.display='none';
+  document.getElementById('saveBtn').textContent='记这一笔';
+  document.getElementById('vmemo').value='';
+  document.getElementById('vdate').value=todayLocal();
+  renderFields();
+  toast('没改');
+}
+
+
+function delVoucher(id){
+  if(!confirm('这笔不要了？删掉以后三张表会跟着变。'))return;
+  state.vouchers=state.vouchers.filter(v=>v.id!==id);
+  if(editing===id)cancelEdit();
+  save();renderAll();toast('删掉了');
+}
+
+/* ---------- 全部的账 ---------- */
+function renderJournal(){
+  const box=document.getElementById('journalList');
+  if(!state.vouchers.length){box.innerHTML='<div class="card empty">还没有账。去「记一笔」，或者点上面「看看示例账」。</div>';return;}
+  const vs=[...state.vouchers].sort((a,b)=>b.date.localeCompare(a.date)||b.no-a.no);
+  box.innerHTML=vs.map(v=>{
+    const dr=round2(v.lines.reduce((s,l)=>s+(l.debit||0),0));
+    const cr=round2(v.lines.reduce((s,l)=>s+(l.credit||0),0));
+    const ok=Math.abs(dr-cr)<0.005;
+    return '<div class="voucher"><div class="head"><div>'
+      +'<span class="no">第'+v.no+'号</span> <span class="date">'+esc(v.date)+'</span>'
+      +'<div class="memo">'+esc(v.memo)+'</div></div>'
+      +'<div style="display:flex;gap:6px;flex:0 0 auto">'
+      +'<button class="mini" onclick="editVoucher(\''+v.id+'\')">改</button>'
+      +'<button class="mini danger" onclick="delVoucher(\''+v.id+'\')">删</button></div></div>'
+      +linesTable(v.lines)
+      +'<div style="font-size:12px;margin-top:6px;color:'+(ok?'var(--ok)':'var(--bad)')+'">'
+      +(ok?'两边一样多 ✓（各 '+money(dr)+'）':'对不上：'+money(dr)+' / '+money(cr))+'</div></div>';
+  }).join('');
+}
+
+/* ---------- 总账 ---------- */
+function renderAcctOptions(){
+  document.getElementById('acctSel').innerHTML=ORDER.map(c=>
+    '<option value="'+c+'">'+ACCTS[c].name+'（'+ACCTS[c].hint+'）</option>').join('');
+}
+function renderLedger(){
+  const code=document.getElementById('acctSel').value||'1001';
+  const box=document.getElementById('ledgerBody');
+  const unit=ACCTS[code].unit||'';
+  const vs=[...state.vouchers].sort((a,b)=>a.date.localeCompare(b.date)||a.no-b.no);
+  let run=0,rq=0;const rows=[];
+  for(const v of vs)for(const l of v.lines)if(l.account===code){
+    const amt=(l.debit||0)-(l.credit||0);run=round2(run+amt);
+    rq=round2(rq+(l.qty||0));
+    rows.push('<tr><td>'+esc(v.date)+'</td><td>'+esc(v.memo)+'<div style="font-size:12px;color:var(--mute)">'+esc(l.note||'')+'</div></td>'
+      +'<td class="num">'+(l.debit>0?money(l.debit):'')+'</td>'
+      +'<td class="num">'+(l.credit>0?money(l.credit):'')+'</td>'
+      +(unit?'<td class="num">'+num(rq)+' '+unit+'</td>':'')
+      +'<td class="num">'+money(Math.abs(run))+'</td></tr>');
+  }
+  if(!rows.length){box.innerHTML='<div class="empty">这个格子还没有发生过事</div>';return;}
+  const fin=natBal(code);
+  box.innerHTML='<table><tr><th>日期</th><th>哪一笔</th><th class="num">加了多少</th><th class="num">减了多少</th>'
+    +(unit?'<th class="num">还剩</th>':'')+'<th class="num">现在多少</th></tr>'
+    +rows.join('')+'</table>'
+    +'<div class="check pass" style="background:#f7f4ee;color:#4a5160">这个格子现在：'
+    +money(Math.abs(fin))+' 元'
+    +(unit?'，存着 '+num(qtyOf(code))+' '+unit:'')+'</div>';
+}
+
+/* ---------- 报表 ---------- */
+function renderPeriodOptions(){
+  const ms=[...new Set(state.vouchers.map(v=>v.date.slice(0,7)))].sort().reverse();
+  const sel=document.getElementById('periodSel');
+  const cur=sel.value||'all';
+  sel.innerHTML='<option value="all">全部</option>'+ms.map(m=>'<option value="'+m+'">'+m+'</option>').join('');
+  sel.value=[...sel.options].some(o=>o.value===cur)?cur:'all';
+}
+function sumPeriod(period){
+  const vs=state.vouchers.filter(v=>v.kind!=='close'&&(period==='all'||v.date.slice(0,7)===period));
+  const g=(code,side)=>{let t=0;for(const v of vs)for(const l of v.lines)if(l.account===code)t+=(side==='D'?(l.debit||0):(l.credit||0));return round2(t);};
+  const rev=g('6001','C'),cogs=g('6401','D'),sell=g('6601','D');
+  return {rev,cogs,sell,gross:round2(rev-cogs),net:round2(rev-cogs-sell)};
+}
+function bs(){
+  const cash=balOf('1001'),ar=balOf('1122'),raw=balOf('1201'),fin=balOf('1405');
+  const wip=round2(natBal('5001')+natBal('5101'));
+  const fa=balOf('1601'),ad=natBal('1602'),ap=natBal('2211');
+  const cap=natBal('3001'),cy=natBal('3103');
+  const unclosed=round2(natBal('6001')-natBal('6401')-natBal('6601'));
+  const assets=round2(cash+ar+raw+fin+wip+fa-ad);
+  const eq=round2(cap+cy+unclosed);
+  return {cash,ar,raw,fin,wip,fa,ad,faNet:round2(fa-ad),ap,cap,cy,unclosed,
+    assets,liab:ap,eq,diff:round2(assets-(ap+eq))};
+}
+function cashFlow(period){
+  let beg=0,op=0,inv=0,finc=0;const rows=[];
+  for(const v of state.vouchers){
+    if(!v.lines.some(l=>l.account==='1001'))continue;
+    const cash=round2(v.lines.filter(l=>l.account==='1001').reduce((s,l)=>s+(l.debit||0)-(l.credit||0),0));
+    const inP=period==='all'||v.date.slice(0,7)===period;
+    if(!inP){beg=round2(beg+cash);continue;}
+    let cls='op';
+    if(v.lines.some(l=>l.account==='3001'))cls='fin';
+    else if(v.lines.some(l=>l.account==='1601'))cls='inv';
+    if(cls==='op')op=round2(op+cash);else if(cls==='inv')inv=round2(inv+cash);else finc=round2(finc+cash);
+    rows.push({date:v.date,memo:v.memo,cls,amt:cash});
+  }
+  return {beg,op,inv,fin:finc,end:round2(beg+op+inv+finc),rows};
+}
+function renderReports(){
+  const period=document.getElementById('periodSel').value||'all';
+  const s=sumPeriod(period),b=bs(),cf=cashFlow(period);
+  const pLabel=period==='all'?'全部':period;
+  let html='';
+
+  html+='<div class="hero">'
+    +'<div><div class="k">手上现金</div><div class="v">'+money(b.cash)+'</div></div>'
+    +'<div><div class="k">'+(period==='all'?'一共赚了':pLabel+' 赚了')+'</div><div class="v '+(s.net>=0?'ok':'bad')+'">'+money(s.net)+'</div></div>'
+    +'<div><div class="k">仓库里的东西</div><div class="v">'+money(round2(b.raw+b.fin+b.wip))+'</div></div>'
+    +'</div>';
+
+  /* 利润表 */
+  html+='<div class="card"><h2>第一张 · 赚了多少（'+pLabel+'）</h2><table>'
+    +'<tr><td>卖东西收的钱</td><td class="num">'+money(s.rev)+'</td></tr>'
+    +'<tr class="sub"><td>减：卖出去那些货的成本（料钱＋机器磨损）</td><td class="num">'+money(s.cogs)+'</td></tr>'
+    +'<tr class="total"><td>＝ 一共毛赚</td><td class="num">'+money(s.gross)+'</td></tr>'
+    +'<tr class="sub"><td>减：运费和包装</td><td class="num">'+money(s.sell)+'</td></tr>'
+    +'<tr class="total"><td>＝ 最后净赚</td><td class="num '+(s.net>=0?'ok':'bad')+'">'+money(s.net)+'</td></tr>'
+    +'</table>'
+    +(s.rev>0?'<div class="check pass" style="background:#f2f7f3;color:#4a5160">每收 100 块，扣掉料钱和机器磨损，还剩 '
+      +(Math.round(s.gross/s.rev*1000)/10)+' 块</div>':'')
+    +'</div>';
+
+  /* 资产负债表 */
+  html+='<div class="card"><h2>第二张 · 家里有什么（现在）</h2><table>'
+    +'<tr><td class="grp" colspan="2">店里有的东西</td></tr>'
+    +'<tr><td>现金</td><td class="num">'+money(b.cash)+'</td></tr>'
+    +'<tr><td>别人欠我的钱</td><td class="num">'+money(b.ar)+'</td></tr>'
+    +'<tr><td>仓库里的：材料 '+money(b.raw)+' ＋ 正在做的 '+money(b.wip)+' ＋ 做好的 '+money(b.fin)+'</td><td class="num">'+money(round2(b.raw+b.wip+b.fin))+'</td></tr>'
+    +'<tr><td>打印机：买的时候 '+money(b.fa)+'，已经用旧 '+money(b.ad)+'</td><td class="num">'+money(b.faNet)+'</td></tr>'
+    +'<tr class="total"><td>店里一共有</td><td class="num">'+money(b.assets)+'</td></tr>'
+    +'<tr><td class="grp" colspan="2">这些东西的钱是哪来的</td></tr>'
+    +'<tr><td>我欠别人的钱</td><td class="num">'+money(b.ap)+'</td></tr>'
+    +'<tr><td>爸爸投的本钱</td><td class="num">'+money(b.cap)+'</td></tr>'
+    +'<tr><td>赚的钱（已结账 '+money(b.cy)+' ＋ 还没结的 '+money(b.unclosed)+'）</td><td class="num">'+money(round2(b.cy+b.unclosed))+'</td></tr>'
+    +'<tr class="total"><td>右边一共</td><td class="num">'+money(round2(b.ap+b.eq))+'</td></tr>'
+    +'</table>'
+    +'<div class="check '+(Math.abs(b.diff)<0.02?'pass':'fail')+'">'
+    +(Math.abs(b.diff)<0.02
+      ?'左边一共 = 右边一共，差 0 元 ✓'
+      :'两边差 '+money(b.diff)+' 元，说明有笔记漏了或者记重了。')
+    +'</div></div>';
+
+  /* 现金流量表 */
+  const clsName={op:'卖货和日常',inv:'买机器',fin:'本钱进出'};
+  const clsRows=['op','inv','fin'].map(c=>{
+    const list=cf.rows.filter(r=>r.cls===c);
+    const sum=round2(list.reduce((a,r)=>a+r.amt,0));
+    return '<tr><td class="grp" colspan="2">'+clsName[c]+'</td></tr>'
+      +list.map(r=>'<tr><td>'+esc(r.date.slice(5))+'　'+esc(r.memo)+'</td><td class="num">'+money(r.amt)+'</td></tr>').join('')
+      +'<tr class="total"><td>'+clsName[c]+'一共</td><td class="num">'+money(sum)+'</td></tr>';
+  }).join('');
+  html+='<div class="card"><h2>第三张 · 钱怎么进的出的（'+pLabel+'）</h2><table>'
+    +'<tr><td>一开始手上</td><td class="num">'+money(cf.beg)+'</td></tr>'
+    +clsRows
+    +'<tr class="total"><td>手上多/少了</td><td class="num">'+money(round2(cf.end-cf.beg))+'</td></tr>'
+    +'<tr class="total"><td>现在手上</td><td class="num">'+money(cf.end)+'</td></tr>'
+    +'</table>'
+    +'<div class="check '+(Math.abs(cf.end-b.cash)<0.02?'pass':'fail')+'">'
+    +(Math.abs(cf.end-b.cash)<0.02
+      ?'和第二张表上的现金对得上 ✓'
+      :'期末现金 '+money(cf.end)+'，第二张表上的现金 '+money(b.cash)+'，差 '+money(round2(b.cash-cf.end)))
+    +'</div>'
+    +'<div class="check" style="background:#f7f4ee;color:#4a5160">账上净赚 '+money(s.net)+'　手上 '+money(round2(cf.end-cf.beg))+'。'
+    +'两个数不一样是正常的：机器用旧不掏钱，仓库里的货和欠着的钱压在那儿。</div></div>';
+
+  /* 成本卡 */
+  html+='<div class="card"><h2>一件东西的成本</h2><table>'
+    +'<tr><td>仓库里的材料</td><td class="num">'+num(qtyOf('1201'))+' 克 / '+money(natBal('1201'))+' 元</td></tr>'
+    +'<tr class="sub"><td>每克多少钱（按平均算）</td><td class="num">'+money(gramCost())+' 元/克</td></tr>'
+    +'<tr><td>做好的货</td><td class="num">'+num(qtyOf('1405'))+' 件 / '+money(natBal('1405'))+' 元</td></tr>'
+    +'<tr class="sub"><td>每件成本（料钱＋机器磨损）</td><td class="num">'+(qtyOf('1405')>0?money(unitCost())+' 元/件':'—')+'</td></tr>'
+    +'<tr><td>打印机</td><td class="num">买的时候 '+money(natBal('1601'))+'</td></tr>'+'<tr class="sub"><td>每转一小时就少</td><td class="num">'+money(hourRate())+' 元</td></tr>'
+    +'<tr class="sub"><td>已经转了约 '+num(usedHours())+' 小时，总共能用 '+num(totalHours())+' 小时</td><td class="num">用旧了 '+money(natBal('1602'))+'</td></tr>'
+    +'<tr><td>正在做的货</td><td class="num">'+money(round2(natBal('5001')+natBal('5101')))+' 元</td></tr>'
+    +'</table></div>';
+
+  /* 试算平衡 */
+  let drT=0,crT=0;
+  const rows=ORDER.map(c=>{
+    let d=0,cr=0;for(const v of state.vouchers)for(const l of v.lines)if(l.account===c){d+=l.debit||0;cr+=l.credit||0;}
+    drT+=d;crT+=cr;
+    const fin=round2(d-cr);
+    const dir=fin===0?'—':(fin>0?'左':'右');
+    return '<tr><td>'+ACCTS[c].name+'</td><td class="num">'+(d?money(d):'')+'</td>'
+      +'<td class="num">'+(cr?money(cr):'')+'</td>'
+      +'<td class="num">'+(fin===0?'0.00':money(Math.abs(fin))+' '+dir)+'</td></tr>';
+  }).join('');
+  html+='<div class="card"><h2>自己对一遍（每个格子多少钱）</h2><table>'
+    +'<tr><th>格子</th><th class="num">左边一共</th><th class="num">右边一共</th><th class="num">现在多少</th></tr>'
+    +rows+'<tr class="total"><td>合计</td><td class="num">'+money(drT)+'</td><td class="num">'+money(crT)+'</td><td></td></tr>'
+    +'</table><div class="check '+(Math.abs(drT-crT)<0.02?'pass':'fail')+'">'
+    +(Math.abs(drT-crT)<0.02?'左边一共 = 右边一共，'+money(drT)+' ✓':'两边对不上，一定有笔记错了')
+    +'</div></div>';
+
+  document.getElementById('reportBody').innerHTML=html;
+}
+
+/* ---------- 全部重画 ---------- */
+function renderAll(){
+  renderJournal();renderLedger();renderPeriodOptions();renderReports();
+}
+
+/* ---------- 示例 / 备份 / 清空 ---------- */
+function loadDemo(){
+  if(state.vouchers.length&&!confirm('现在是真实账，装示例会把它盖掉。先备份了？'))return;
+  state={vouchers:[],meta:{perGram:0.12,assetHours:2000,unitPrice:20},seq:0};
+  const add=(date,kind,memo,lines)=>{
+    state.seq++;
+    state.vouchers.push({id:'v'+state.seq+Math.random().toString(36).slice(2,5),no:state.seq,date,kind,memo,
+      lines:lines.map(l=>({account:l.account,debit:l.debit||0,credit:l.credit||0,qty:l.qty||0,note:l.note||''}))});
+  };
+  add('2026-12-01','capital','爸爸给的本钱',[
+    {account:'1001',debit:1500,note:'钱到手了'},
+    {account:'3001',credit:1500,note:'爸爸放进来的'}]);
+  add('2026-12-02','buy_asset','买打印机 A1',[
+    {account:'1601',debit:1200,note:'1200 块，总共能转 2000 小时'},
+    {account:'1001',credit:1200,note:'钱付出去'}]);
+  add('2026-12-03','buy_filament','买一卷料 1 公斤',[
+    {account:'1201',debit:120,qty:1000,note:'1000 克，每克 0.12'},
+    {account:'1001',credit:120,note:'钱付出去'}]);
+  add('2026-12-10','issue','拿了 90 克料去做小恐龙',[
+    {account:'5001',debit:10.8,note:'材料搬进正在做的货'},
+    {account:'1201',credit:10.8,qty:-90,note:'仓库少了 90 克'}]);
+  add('2026-12-12','depreciation','这批机器转了 18 小时',[
+    {account:'5001',debit:10.8,note:'18 小时 × 每小时 0.6'},
+    {account:'1602',credit:10.8,note:'机器用旧了 10.8'}]);
+  add('2026-12-12','finish','3 件小恐龙做好了',[
+    {account:'1405',debit:21.6,qty:3,note:'搬进做好的货 3 件'},
+    {account:'5001',credit:21.6,note:'正在做的货清空'}]);
+  add('2026-12-15','sell','卖 3 件，每件 20',[
+    {account:'1001',debit:60,note:'钱到手了'},
+    {account:'6001',credit:60,note:'卖东西收的钱'},
+    {account:'6401',debit:21.6,note:'这 3 件的成本'},
+    {account:'1405',credit:21.6,qty:-3,note:'仓库里的货少了 3 件'}]);
+  add('2026-12-16','expense','运费和包装袋',[
+    {account:'6601',debit:15,note:'运费、包装袋'},
+    {account:'1001',credit:15,note:'钱付出去'}]);  save();renderAll();
+  switchTab('report');toast('示例账装好了');
+}
+function exportJson(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='琪琪3D打印店账本-备份-'+todayLocal()+'.json';
+  a.click();URL.revokeObjectURL(a.href);
+}
+function clearAll(){
+  if(!confirm('所有账都删掉，回到空白。确定？'))return;
+  state={vouchers:[],meta:{perGram:0.12,assetHours:2000,unitPrice:20},seq:0};
+  save();renderAll();toast('清空了');
+}
+
+/* ---------- 切换 ---------- */
+function switchTab(name){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+name));
+  if(name==='journal')renderJournal();
+  if(name==='ledger')renderLedger();
+  if(name==='report'){renderPeriodOptions();renderReports();}
+  window.scrollTo(0,0);
+}
+
+/* ---------- 启动 ---------- */
+load();
+renderTplOptions();
+document.getElementById('vtpl').value=state.vouchers.length?'sell':'opening';
+document.getElementById('vdate').value=todayLocal();
+document.getElementById('vtpl').addEventListener('change',renderFields);
+document.getElementById('saveBtn').addEventListener('click',saveVoucher);
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+renderAcctOptions();
+document.getElementById('acctSel').value='1001';
+renderFields();
+renderAll();
+</script>
+</body>
+</html>
